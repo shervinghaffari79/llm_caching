@@ -108,7 +108,7 @@ def load_qqp_raw(force: bool = False) -> pd.DataFrame:
         df = pd.read_parquet(cache)
     else:
         from datasets import load_dataset
-        df = load_dataset("glue", "qqp", split="train").to_pandas()
+        df = load_dataset("nyu-mll/glue", "qqp", split="train").to_pandas()
         df.to_parquet(cache, index=False)
     df = df.rename(columns={"label": "is_duplicate"})
     df["question1"] = df["question1"].astype(str)
@@ -364,5 +364,5 @@ def save_audit(splits: Splits, path: Path | None = None) -> Path:
                "sizes": {"meta": len(splits.meta), "ablation": len(splits.ablation),
                          "ablation_balanced": len(splits.ablation_bal),
                          "stream_pool": len(splits.stream_pool)}}
-    path.write_text(json.dumps(payload, indent=2))
+    path.write_text(json.dumps(payload, indent=2), encoding="utf8")
     return path
