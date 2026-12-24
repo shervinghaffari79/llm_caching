@@ -1,0 +1,357 @@
+{
+ "design": "\nExperiment 57 -- runtime and storage overhead of ReuseGate against conventional policies.\n\nQuestion (reviewer 4, round 3): what does ReuseGate cost in time and memory, and how does it scale, compared with\nconventional cache admission policies?\n\nDesign, fixed before the timed run:\n  Policies    LRU, LFU, W-TinyLFU, ReuseGate. All four use the efficient data structures of `policies_fast.py`, because\n              the scan-based versions used for the hit-quality tables would overstate the cost of the conventional ones.\n  verify      The efficient versions must evict the same entry as the versions behind the published tables, request by\n              request, and the features computed online must equal those the classifier was trained on.\n  components  Time of each step of ReuseGate for one missed request (text and term features, neighbourhood counts,\n              projection, classifier, value heap), on one CPU thread and with the neighbourhood counts on the GPU.\n  capacity    Policy bookkeeping per request at C = 1,000, 10,000 and 50,000 entries, and the largest memory of its state. The\n              whole search log (150,000 queries) is served in its order from an empty cache by C1 at threshold 0.91, and requests\n              are timed once the cache is full. The value of a query is the one predicted in the rotation in which its block is\n              the evaluation part, so no value comes from a model or a reference that contains the query.\n  reference   Neighbourhood counts against R = 0 to 100,000 reference queries plus a history of 10,000 requests.\n  replay      Mean policy time per request on an evaluation window of the search log at C = 1,000 and 4,000.\n  context     Bi-encoder and exact vector search on the same machine; classifier fitting time and model size.\nLayout: rotation 3 of the paper (reference rows 0-49,999, tuning 50,000-99,999, evaluation 100,000-149,999).\nTimings are wall clock, batch size 1. Every result is written as soon as it is available.\n\nAmendment (24 Dec 2026): the first version of the capacity sweep used generated request sequences, and the reference sweep had\na point at 1,000,000 random vectors. Both were replaced so that every measurement uses real queries. The `capacity` entry and the\n1,000,000 entry of exp57_policy_overhead_l4_run{1,2}.json are superseded; the capacity results are in\nexp57_capacity_log_l4_run{1,2}.json (--capacity-only).\n\nRun: python -m semcache.experiments.exp57_policy_overhead --out OUT.json [--smoke] [--capacity-only CACHE.npz]\n",
+ "machine": {
+  "gpu": "NVIDIA L4",
+  "cpu": "Intel(R) Xeon(R) CPU @ 2.20GHz",
+  "cores": 12,
+  "torch": "2.14.1+cu130",
+  "numpy": "2.4.6",
+  "lightgbm": "4.6.0",
+  "python": "3.13.18",
+  "threads_for_cpu_timings": "1"
+ },
+ "encoded": {
+  "n": 150000,
+  "seconds": 0.37843889699990996
+ },
+ "bi_encoder_ms": {
+  "mean": 12.580813946666467,
+  "median": 12.542765499972575,
+  "p95": 13.08682510002086,
+  "p99": 13.565246409946212,
+  "n": 300
+ },
+ "rotation_auc": [
+  0.8443901661250081,
+  0.845538001145802,
+  0.8437736714989296
+ ],
+ "check_window": {
+  "LRU|C=250": {
+   "correct_hit_ratio_pct": 0.44,
+   "false_hit_rate_pct": 0.22
+  },
+  "LFU|C=250": {
+   "correct_hit_ratio_pct": 0.72,
+   "false_hit_rate_pct": 0.29
+  },
+  "W-TinyLFU|C=250": {
+   "correct_hit_ratio_pct": 0.5,
+   "false_hit_rate_pct": 0.24
+  },
+  "ReuseGate|C=250": {
+   "correct_hit_ratio_pct": 1.49,
+   "false_hit_rate_pct": 0.82
+  },
+  "LRU|C=1000": {
+   "correct_hit_ratio_pct": 1.77,
+   "false_hit_rate_pct": 0.68
+  },
+  "LFU|C=1000": {
+   "correct_hit_ratio_pct": 2.07,
+   "false_hit_rate_pct": 0.84
+  },
+  "W-TinyLFU|C=1000": {
+   "correct_hit_ratio_pct": 1.93,
+   "false_hit_rate_pct": 0.73
+  },
+  "ReuseGate|C=1000": {
+   "correct_hit_ratio_pct": 4.12,
+   "false_hit_rate_pct": 1.51
+  },
+  "LRU|C=4000": {
+   "correct_hit_ratio_pct": 4.96,
+   "false_hit_rate_pct": 1.98
+  },
+  "LFU|C=4000": {
+   "correct_hit_ratio_pct": 5.17,
+   "false_hit_rate_pct": 2.02
+  },
+  "W-TinyLFU|C=4000": {
+   "correct_hit_ratio_pct": 5.23,
+   "false_hit_rate_pct": 1.98
+  },
+  "ReuseGate|C=4000": {
+   "correct_hit_ratio_pct": 6.54,
+   "false_hit_rate_pct": 2.34
+  }
+ },
+ "misses_without_eviction": 87423,
+ "capacity": {
+  "LRU|C=1000": {
+   "miss_us": {
+    "mean": 0.5174935395886726,
+    "median": 0.47699995775474235,
+    "p95": 0.5199999577598646,
+    "p99": 0.8902700210455701,
+    "n": 145192
+   },
+   "hit_us": {
+    "mean": 0.27890645570252615,
+    "median": 0.2730000687733991,
+    "p95": 0.32329999157809625,
+    "p99": 0.3800599597525433,
+    "n": 3795
+   },
+   "state_bytes": 170880,
+   "state_bytes_per_entry": 170.88,
+   "first_full_request": 1013,
+   "timed_requests": 148987,
+   "correct_hit_ratio_pct": 1.714,
+   "false_hit_rate_pct": 0.8246666666666667
+  },
+  "LFU|C=1000": {
+   "miss_us": {
+    "mean": 1.5318272495326921,
+    "median": 1.4719998944201507,
+    "p95": 1.7060000345736626,
+    "p99": 3.3640000083323685,
+    "n": 140781
+   },
+   "hit_us": {
+    "mean": 0.9731124788416108,
+    "median": 0.8189999789465219,
+    "p95": 1.0799999472510535,
+    "p99": 1.2744999310143594,
+    "n": 8206
+   },
+   "state_bytes": 286936,
+   "state_bytes_per_entry": 286.936,
+   "first_full_request": 1013,
+   "timed_requests": 148987,
+   "correct_hit_ratio_pct": 3.739333333333333,
+   "false_hit_rate_pct": 1.74
+  },
+  "W-TinyLFU|C=1000": {
+   "miss_us": {
+    "mean": 3.428120622111601,
+    "median": 3.2509999527974287,
+    "p95": 3.9379999634547858,
+    "p99": 7.736950033176993,
+    "n": 141682
+   },
+   "hit_us": {
+    "mean": 3.3939671466762165,
+    "median": 3.1009999474918004,
+    "p95": 3.9079999396562926,
+    "p99": 6.382120027410566,
+    "n": 7305
+   },
+   "state_bytes": 1953456,
+   "state_bytes_per_entry": 1953.456,
+   "first_full_request": 1013,
+   "timed_requests": 148987,
+   "correct_hit_ratio_pct": 3.3906666666666667,
+   "false_hit_rate_pct": 1.488
+  },
+  "ReuseGate|C=1000": {
+   "miss_us": {
+    "mean": 2.0742787365415354,
+    "median": 1.9659998997667572,
+    "p95": 2.5189999632857507,
+    "p99": 3.5911800864596373,
+    "n": 138683
+   },
+   "hit_us": {
+    "mean": 0.842647224587797,
+    "median": 0.8170000000973232,
+    "p95": 0.9888500017041227,
+    "p99": 1.1679699298383632,
+    "n": 10304
+   },
+   "state_bytes": 402040,
+   "state_bytes_per_entry": 402.04,
+   "first_full_request": 1013,
+   "timed_requests": 148987,
+   "correct_hit_ratio_pct": 4.696,
+   "false_hit_rate_pct": 2.182
+  },
+  "LRU|C=10000": {
+   "miss_us": {
+    "mean": 0.5846524506441924,
+    "median": 0.5399999736255268,
+    "p95": 0.6830000529589597,
+    "p99": 0.8700000080352766,
+    "n": 114096
+   },
+   "hit_us": {
+    "mean": 0.3689057551671254,
+    "median": 0.35599998682300793,
+    "p95": 0.49899995246960316,
+    "p99": 0.688719992467669,
+    "n": 24829
+   },
+   "state_bytes": 1492352,
+   "state_bytes_per_entry": 149.2352,
+   "first_full_request": 11075,
+   "timed_requests": 138925,
+   "correct_hit_ratio_pct": 12.417333333333334,
+   "false_hit_rate_pct": 4.852
+  },
+  "LFU|C=10000": {
+   "miss_us": {
+    "mean": 1.9361075979270508,
+    "median": 1.8040000213659368,
+    "p95": 2.601799997137266,
+    "p99": 3.3263200475630654,
+    "n": 105885
+   },
+   "hit_us": {
+    "mean": 1.0054447036795655,
+    "median": 0.8519999710188131,
+    "p95": 1.143050070595563,
+    "p99": 1.3366099619815948,
+    "n": 33040
+   },
+   "state_bytes": 2680896,
+   "state_bytes_per_entry": 268.0896,
+   "first_full_request": 11075,
+   "timed_requests": 138925,
+   "correct_hit_ratio_pct": 16.948,
+   "false_hit_rate_pct": 5.795333333333334
+  },
+  "W-TinyLFU|C=10000": {
+   "miss_us": {
+    "mean": 4.243263266809461,
+    "median": 3.851999963444541,
+    "p95": 6.155200048851836,
+    "p99": 8.741839978938511,
+    "n": 107617
+   },
+   "hit_us": {
+    "mean": 3.60858668809721,
+    "median": 3.2499999633728294,
+    "p95": 4.475649961932502,
+    "p99": 6.476930049075236,
+    "n": 31308
+   },
+   "state_bytes": 18384976,
+   "state_bytes_per_entry": 1838.4976,
+   "first_full_request": 11075,
+   "timed_requests": 138925,
+   "correct_hit_ratio_pct": 15.973333333333333,
+   "false_hit_rate_pct": 5.615333333333333
+  },
+  "ReuseGate|C=10000": {
+   "miss_us": {
+    "mean": 2.778988929865418,
+    "median": 2.4119999579852447,
+    "p95": 4.442999966158823,
+    "p99": 7.959160070640795,
+    "n": 99093
+   },
+   "hit_us": {
+    "mean": 1.2807178145875133,
+    "median": 0.985000042419415,
+    "p95": 1.3779999790131114,
+    "p99": 1.6376900396153382,
+    "n": 39832
+   },
+   "state_bytes": 4306136,
+   "state_bytes_per_entry": 430.6136,
+   "first_full_request": 11075,
+   "timed_requests": 138925,
+   "correct_hit_ratio_pct": 20.446666666666665,
+   "false_hit_rate_pct": 6.824666666666666
+  },
+  "LRU|C=50000": {
+   "miss_us": {
+    "mean": 0.8159082540038755,
+    "median": 0.6669999947916949,
+    "p95": 0.94600000011269,
+    "p99": 1.1406299881855348,
+    "n": 42138
+   },
+   "hit_us": {
+    "mean": 0.5323491566461003,
+    "median": 0.4990000661564409,
+    "p95": 0.784000008025032,
+    "p99": 0.9729999896990194,
+    "n": 35159
+   },
+   "state_bytes": 10538136,
+   "state_bytes_per_entry": 210.76272,
+   "first_full_request": 72703,
+   "timed_requests": 77297,
+   "correct_hit_ratio_pct": 27.828666666666667,
+   "false_hit_rate_pct": 10.746
+  },
+  "LFU|C=50000": {
+   "miss_us": {
+    "mean": 2.985150375196038,
+    "median": 2.4600000188002014,
+    "p95": 5.691900048532263,
+    "p99": 9.28294005234421,
+    "n": 41403
+   },
+   "hit_us": {
+    "mean": 1.1020755838141039,
+    "median": 1.0449999763295637,
+    "p95": 1.4369999234986608,
+    "p99": 1.6799999684735667,
+    "n": 35894
+   },
+   "state_bytes": 15047480,
+   "state_bytes_per_entry": 300.9496,
+   "first_full_request": 72703,
+   "timed_requests": 77297,
+   "correct_hit_ratio_pct": 28.191333333333333,
+   "false_hit_rate_pct": 10.873333333333333
+  },
+  "W-TinyLFU|C=50000": {
+   "miss_us": {
+    "mean": 4.758007811561549,
+    "median": 3.888000037477468,
+    "p95": 8.086999986289811,
+    "p99": 11.31007001617948,
+    "n": 41478
+   },
+   "hit_us": {
+    "mean": 3.20265599304677,
+    "median": 3.0180000294421916,
+    "p95": 4.367099973023867,
+    "p99": 6.103640025685308,
+    "n": 35819
+   },
+   "state_bytes": 52741144,
+   "state_bytes_per_entry": 1054.82288,
+   "first_full_request": 72703,
+   "timed_requests": 77297,
+   "correct_hit_ratio_pct": 28.15,
+   "false_hit_rate_pct": 10.864666666666666
+  },
+  "ReuseGate|C=50000": {
+   "miss_us": {
+    "mean": 4.603206506272807,
+    "median": 4.483999987314746,
+    "p95": 6.862300034526927,
+    "p99": 9.699009974610798,
+    "n": 38948
+   },
+   "hit_us": {
+    "mean": 2.0245150588876393,
+    "median": 1.3449999869408202,
+    "p95": 1.8670000372367213,
+    "p99": 2.190519967371071,
+    "n": 38349
+   },
+   "state_bytes": 20838600,
+   "state_bytes_per_entry": 416.772,
+   "first_full_request": 72703,
+   "timed_requests": 77297,
+   "correct_hit_ratio_pct": 29.256666666666668,
+   "false_hit_rate_pct": 11.444666666666667
+  }
+ },
+ "machine_check_scan_cpu_1thread_ms": {
+  "50000": {
+   "mean": 14.721975449995739,
+   "median": 14.76422249999132,
+   "p95": 15.05926815009957,
+   "p99": 15.213911100076983,
+   "n": 200,
+   "vectors_bytes": 184320000
+  }
+ },
+ "done": true
+}
